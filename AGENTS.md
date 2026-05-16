@@ -242,3 +242,41 @@ For detailed information, see the `agents/` directory:
 - **[agents/rules/](agents/rules/)** - Modular engineering rules
 - **[agents/commands.md](agents/commands.md)** - Complete command reference
 - **[agents/knowledge-base.md](agents/knowledge-base.md)** - Domain knowledge and business rules
+
+## Cursor Cloud specific instructions
+
+### Services
+
+| Service | How to start | Port |
+|---------|-------------|------|
+| PostgreSQL | `docker compose -f packages/prisma/docker-compose.yml up -d` then `docker exec prisma-postgres-1 psql -U postgres -c "CREATE DATABASE calendso;"` | 5450 |
+| Next.js web app | `yarn dev` | 3000 |
+
+### Starting the dev environment
+
+1. Start Docker: `sudo dockerd &>/tmp/dockerd.log &` (wait ~3s for daemon).
+2. Start PostgreSQL: `docker compose -f packages/prisma/docker-compose.yml up -d` and create the `calendso` database (see above).
+3. Run migrations: `yarn prisma migrate deploy`
+4. Seed (if fresh DB): `yarn db-seed`
+5. Start dev server: `yarn dev` (runs on port 3000).
+
+### Gotchas
+
+- The Prisma docker-compose only creates the `cal-saml` database. You must manually create `calendso`: `docker exec prisma-postgres-1 psql -U postgres -c "CREATE DATABASE calendso;"`
+- Docker requires `sudo dockerd` to start the daemon, then `sudo chmod 666 /var/run/docker.sock` for non-root access.
+- Docker in this VM needs `fuse-overlayfs` storage driver and `iptables-legacy` (already configured in daemon.json).
+- `.env` and `.env.appStore` must exist before running the app. Copy from `.env.example` / `.env.appStore.example` and generate `NEXTAUTH_SECRET` (`openssl rand -base64 32`) and `CALENDSO_ENCRYPTION_KEY` (`openssl rand -base64 24`).
+- Biome paths use `!!` prefix for excludes in `biome.json`. Run `yarn biome check <file>` for linting individual files.
+- Unit tests: `TZ=UTC yarn test` (Vitest). All tests run without external services beyond PostgreSQL.
+
+### Seeded test users
+
+| Email | Password |
+|-------|----------|
+| pro@example.com | pro |
+| free@example.com | free |
+| admin@example.com | ADMINadmin2022! |
+
+### Key commands
+
+See [agents/commands.md](agents/commands.md) for full reference.
